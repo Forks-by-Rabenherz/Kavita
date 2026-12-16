@@ -208,7 +208,8 @@ public class OpdsService(
     {
         var userId = UnpackRequest(request, out var apiKey, out var prefix, out _);
 
-        var filters = await unitOfWork.AppUserSmartFilterRepository.GetPagedDtosByUserIdAsync(userId, GetUserParams(request.PageNumber), ct);
+        var filters = await unitOfWork.AppUserSmartFilterRepository
+            .GetPagedDtosByUserIdAsync(userId, [FilterEntityType.Series, FilterEntityType.ReadingList], GetUserParams(request.PageNumber), ct);
         var feed = CreateFeed(await localizationService.TranslateAsync(userId, "smartFilters"), $"{apiKey}/smart-filters", apiKey, prefix);
         SetFeedId(feed, "smartFilters");
 
@@ -584,8 +585,8 @@ public class OpdsService(
         feed.Links.Add(CreateLink(FeedLinkRelation.Image, FeedLinkType.Image, $"{baseUrl}api/image/series-cover?seriesId={seriesId}&apiKey={apiKey}"));
 
 
-        // Check if there is reading progress or not, if so, inject a "continue-reading" item
-        if (request.Preferences.IncludeContinueFrom)
+        // Check if there is non completed reading progress or not, if so, inject a "continue-reading" item
+        if (request.Preferences.IncludeContinueFrom && series.PagesRead < series.Pages)
         {
             var anyUserProgress = await unitOfWork.AppUserProgressRepository
                 .AnyUserProgressForSeriesAsync(seriesId, userId, ct);
